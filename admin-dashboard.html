@@ -1,0 +1,92 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Admin Dashboard — School Finder</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body class="app">
+    <div class="container">
+      <header class="site-header">
+        <div class="logo" aria-hidden="true">🔐</div>
+        <div class="site-title"><h1>Admin Dashboard</h1><p class="tagline">Manage registered schools</p></div>
+        <nav class="site-nav"><a class="nav-link" href="index.html">Home</a><a class="nav-link" href="register.html">Register</a></nav>
+      </header>
+
+      <main>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+          <div class="muted">Viewing all registrations</div>
+          <div>
+            <button id="btnLogout" class="secondary">Logout</button>
+          </div>
+        </div>
+
+        <section>
+          <ul id="adminList"></ul>
+        </section>
+      </main>
+
+      <footer class="site-footer muted">Admin demo — client-side only</footer>
+    </div>
+
+    <script>
+      function loadSchools(){ try{ return JSON.parse(localStorage.getItem('sf_schools')||'[]'); }catch(e){ return []; } }
+      function saveSchools(s){ localStorage.setItem('sf_schools', JSON.stringify(s)); }
+      async function hashText(t){ const enc=new TextEncoder(); const h=await crypto.subtle.digest('SHA-256', enc.encode(t)); return Array.from(new Uint8Array(h)).map(b=>b.toString(16).padStart(2,'0')).join(''); }
+
+      // require admin session
+      if(!sessionStorage.getItem('sf_admin')){ window.location.href = 'admin.html'; }
+
+      document.getElementById('btnLogout').addEventListener('click', ()=>{ sessionStorage.removeItem('sf_admin'); window.location.href='admin.html'; });
+
+      function renderAdminList(){
+        const ul = document.getElementById('adminList'); ul.innerHTML = '';
+        const schools = loadSchools(); if(!schools.length){ ul.innerHTML = '<li class="muted">No registered schools yet.</li>'; return; }
+        for(const s of schools){
+          const li = document.createElement('li');
+          const header = document.createElement('div'); header.innerHTML = `<strong>${s.name}</strong> — ${s.city || ''} — Verified:${s.verified? 'Yes':'No'} ${s.denied? ' — Denied':''}`;
+
+          const allowBtn = document.createElement('button'); allowBtn.textContent = 'Allow'; allowBtn.style.marginLeft='8px';
+          const denyBtn = document.createElement('button'); denyBtn.textContent = 'Deny'; denyBtn.className='secondary'; denyBtn.style.marginLeft='8px';
+          const delBtn = document.createElement('button'); delBtn.textContent = 'Delete'; delBtn.className='secondary'; delBtn.style.marginLeft='8px';
+
+          const details = document.createElement('div'); details.className = 'detail-box muted'; details.style.marginTop='8px';
+          details.innerHTML = `
+            <div><strong>Email:</strong> ${s.email||'(none)'}</div>
+            <div><strong>Address:</strong> ${s.address||'(none)'}</div>
+            <div><strong>Created:</strong> ${s.created||'(unknown)'}</div>
+            <div><strong>Agreement:</strong> ${s.agreed? 'Yes':'No'}</div>
+            <div><strong>License:</strong> ${s.licenseDataUrl? 'Attached' : '(none)'}</div>
+          `;
+
+          const preview = document.createElement('div'); preview.className='license-preview'; preview.style.display='none'; preview.style.marginTop='8px';
+          const viewBtn = document.createElement('button'); viewBtn.textContent = s.licenseDataUrl? 'Preview License' : 'No License'; viewBtn.style.marginLeft='8px'; if(!s.licenseDataUrl) viewBtn.disabled=true;
+
+          viewBtn.addEventListener('click', ()=>{
+            if(preview.style.display==='none'){
+              if(s.licenseDataUrl){
+                const isPdf = s.licenseDataUrl.indexOf('pdf') !== -1;
+                preview.innerHTML = isPdf ? `<iframe src="${s.licenseDataUrl}" style="width:100%;height:420px;border:0;border-radius:8px"></iframe>` : `<img src="${s.licenseDataUrl}" alt="license" style="max-width:100%;height:auto;border-radius:8px"/>`;
+              }
+              preview.style.display='block'; viewBtn.textContent='Hide Preview';
+            } else { preview.style.display='none'; viewBtn.textContent='Preview License'; }
+          });
+
+          allowBtn.addEventListener('click', ()=>{ s.verified=1; s.denied=0; saveSchools(schools); renderAdminList(); });
+          denyBtn.addEventListener('click', ()=>{ s.verified=0; s.denied=1; saveSchools(schools); renderAdminList(); });
+          delBtn.addEventListener('click', ()=>{ if(!confirm('Delete this school?')) return; const idx = schools.findIndex(x=>x.id===s.id); if(idx>=0) schools.splice(idx,1); saveSchools(schools); renderAdminList(); });
+
+          header.appendChild(viewBtn); header.appendChild(allowBtn); header.appendChild(denyBtn); header.appendChild(delBtn);
+          li.appendChild(header); li.appendChild(details); li.appendChild(preview);
+          ul.appendChild(li);
+        }
+      }
+
+      renderAdminList();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,104 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>School Details — School Finder</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body class="app">
+    <div class="container">
+      <header class="site-header">
+        <div class="logo">🏫</div>
+        <div class="site-title"><h1>School Details</h1><p class="tagline">Full registration and location</p></div>
+        <nav class="site-nav"><a class="nav-link" href="index.html">Home</a><a class="nav-link" href="register.html">Register</a></nav>
+      </header>
+
+      <main>
+        <section id="schoolDetail">
+          <div id="notFound" class="muted">Loading...</div>
+        </section>
+      </main>
+    </div>
+
+    <script>
+      function loadSchools(){ try{ return JSON.parse(localStorage.getItem('sf_schools')||'[]'); }catch(e){ return []; } }
+      function qs(key){ const params=new URLSearchParams(location.search); return params.get(key); }
+
+      const id = Number(qs('id'));
+      const schools = loadSchools();
+      const s = schools.find(x=>x.id===id);
+      const container = document.getElementById('schoolDetail');
+      if(!s){ document.getElementById('notFound').textContent = 'School not found.'; }
+      else{
+        // show form data including images and comments
+        const imagesHtml = (s.images && s.images.length) ? `<div class="gallery">${s.images.map(src=>`<img src="${src}" style="max-width:100%;height:auto;border-radius:8px;margin-bottom:8px;">`).join('')}</div>` : '<div class="muted">No photos uploaded</div>';
+        const commentsHtml = (s.comments && s.comments.length) ? s.comments.map(c=>`<div class="detail-box"><div class="muted">${new Date(c.created).toLocaleString()}</div><div>${c.text}</div></div>`).join('') : '<div class="muted">No comments yet</div>';
+
+        container.innerHTML = `
+          <h2>${s.name}</h2>
+          <div class="muted">${s.city || ''} — Registered: ${s.created || ''}</div>
+          <div style="margin-top:12px">
+            <div><strong>Director:</strong> ${s.director || '(none)'}</div>
+            <div><strong>Phone:</strong> ${s.phone || '(none)'}</div>
+            <div><strong>Email:</strong> ${s.email || '(none)'}</div>
+            <div><strong>Address:</strong> ${s.address || '(none)'}</div>
+            <div><strong>Facilities:</strong> ${s.facilities || '(none)'}</div>
+            <div><strong>Agreement:</strong> ${s.agreed? 'Yes':'No'}</div>
+            <div><strong>Verified:</strong> ${s.verified? 'Yes':'No'}</div>
+          </div>
+          <div style="margin-top:14px">
+            <h3>Photos</h3>
+            ${imagesHtml}
+          </div>
+          <div style="margin-top:14px">
+            <h3>Location</h3>
+            <div class="muted">Map is generated from the school's address</div>
+            <div style="margin-top:10px">
+              <iframe
+                width="100%"
+                height="360"
+                frameborder="0"
+                style="border:0;border-radius:8px"
+                src="https://www.google.com/maps?q=${encodeURIComponent(s.address + ' ' + s.city)}&output=embed"
+                allowfullscreen>
+              </iframe>
+            </div>
+          </div>
+          <div style="margin-top:12px">
+            <h3>License</h3>
+            ${s.licenseDataUrl? (s.licenseDataUrl.indexOf('pdf')!==-1 ? `<iframe src="${s.licenseDataUrl}" style="width:100%;height:420px;border:0;border-radius:8px"></iframe>` : `<img src="${s.licenseDataUrl}" style="max-width:100%;height:auto;border-radius:8px"/>`) : '<div class="muted">No license uploaded</div>'}
+          </div>
+
+          <div style="margin-top:16px">
+            <h3>Comments</h3>
+            <div id="commentsList">${commentsHtml}</div>
+            <div style="margin-top:10px">
+              <textarea id="commentText" placeholder="Write a comment" style="width:100%;min-height:80px;padding:10px;border-radius:8px;border:1px solid #e6e9ef"></textarea>
+              <div style="margin-top:8px"><button id="postComment">Post comment</button></div>
+            </div>
+          </div>
+        `;
+
+        // comment handling
+        document.getElementById('postComment').addEventListener('click', ()=>{
+          const txt = (document.getElementById('commentText').value||'').trim();
+          if(!txt) return alert('Please write a comment');
+          s.comments = s.comments || [];
+          s.comments.push({ id: Date.now(), text: txt, created: new Date().toISOString() });
+          // save back
+          const all = loadSchools().map(x=> x.id===s.id ? s : x);
+          localStorage.setItem('sf_schools', JSON.stringify(all));
+          // update UI
+          const newComment = `<div class="detail-box"><div class="muted">${new Date().toLocaleString()}</div><div>${txt}</div></div>`;
+          const cl = document.getElementById('commentsList');
+          if(cl && cl.innerHTML.indexOf('No comments yet')!==-1) cl.innerHTML = newComment; else cl.insertAdjacentHTML('afterbegin', newComment);
+          document.getElementById('commentText').value = '';
+        });
+      }
+    </script>
+  </body>
+</html>

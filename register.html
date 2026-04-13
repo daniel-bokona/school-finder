@@ -1,0 +1,99 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Register School — School Finder</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body class="app">
+    <div class="container">
+      <header class="site-header">
+        <div class="logo" aria-hidden="true">🏫</div>
+        <div class="site-title"><h1>Register School</h1><p class="tagline">Create a school account for verification</p></div>
+        <nav class="site-nav"><a class="nav-link" href="index.html">Home</a><a class="nav-link" href="admin.html">Admin</a></nav>
+      </header>
+
+      <main>
+        <section>
+          <h2>Registration Form</h2>
+          <form id="registerForm">
+            <div class="form-grid">
+              <div>
+                <label>School name</label>
+                <input name="name" placeholder="School name" required />
+              </div>
+              <div>
+                <label>City</label>
+                <input name="city" placeholder="City" />
+              </div>
+              <div>
+                <label>Address</label>
+                <input name="address" placeholder="Address" />
+              </div>
+              <div>
+                <label>Email (login)</label>
+                <input name="email" type="email" placeholder="Email (login)" required />
+              </div>
+            </div>
+            <label>Password</label>
+            <input name="password" type="password" placeholder="Password" required />
+
+            <div class="form-grid">
+              <div>
+                <label>Director name</label>
+                <input name="director" placeholder="Director / Principal" />
+              </div>
+              <div>
+                <label>Phone number</label>
+                <input name="phone" placeholder="Phone number" />
+              </div>
+            </div>
+            <label>Facilities</label>
+            <textarea name="facilities" placeholder="List facilities (e.g. library, labs, sports)" ></textarea>
+
+            <label>School photos (you can add several)</label>
+            <div class="file-row"><input name="images" type="file" accept="image/*" multiple /></div>
+
+            <label>License (PDF/JPG/PNG)</label>
+            <div class="file-row"><input name="license" type="file" accept="image/*,application/pdf" /></div>
+
+            <label class="muted"><input type="checkbox" name="agree" /> I accept the terms</label>
+            <div style="margin-top:12px"><button type="submit">Register</button></div>
+          </form>
+          <div id="regMsg" class="muted"></div>
+        </section>
+      </main>
+
+      <footer class="site-footer muted">Local demo — data stored in your browser</footer>
+    </div>
+
+    <script>
+      function loadSchools(){ try{ return JSON.parse(localStorage.getItem('sf_schools')||'[]'); }catch(e){ return []; } }
+      function saveSchools(s){ localStorage.setItem('sf_schools', JSON.stringify(s)); }
+      async function hashText(t){ const enc=new TextEncoder(); const h=await crypto.subtle.digest('SHA-256', enc.encode(t)); return Array.from(new Uint8Array(h)).map(b=>b.toString(16).padStart(2,'0')).join(''); }
+
+      document.getElementById('registerForm').addEventListener('submit', async (e)=>{
+      e.preventDefault(); const f=new FormData(e.target);
+      const name = (f.get('name')||'').trim(); const address = f.get('address')||''; const city = f.get('city')||'';
+      const email = (f.get('email')||'').trim().toLowerCase(); const password = f.get('password')||''; const agree = f.get('agree')?true:false;
+      const director = (f.get('director')||'').trim(); const phone = (f.get('phone')||'').trim(); const facilities = (f.get('facilities')||'').trim();
+      const files = f.getAll('images') || [];
+      const file = f.get('license');
+        if(!name || !email || !password){ document.getElementById('regMsg').textContent='Please fill required fields.'; return; }
+        const schools = loadSchools(); if(schools.some(s=>s.email===email)){ document.getElementById('regMsg').textContent='Email already used.'; return; }
+        // read images (multiple) into data URLs
+        const readFile = f => new Promise(res=>{ const r=new FileReader(); r.onload=()=>res(r.result); r.readAsDataURL(f); });
+        const images = [];
+        for(const fi of files){ if(fi && fi.size) images.push(await readFile(fi)); }
+
+        let licenseDataUrl = null; if(file && file.size){ licenseDataUrl = await new Promise(res=>{ const r=new FileReader(); r.onload=()=>res(r.result); r.readAsDataURL(file); }); }
+        const passwordHash = await hashText(password); const id = Date.now(); const school = { id, name, address, city, email, passwordHash, licenseDataUrl, images, agreed: agree?true:false, verified:false, created: new Date().toISOString(), director, phone, facilities, comments: [] };
+        schools.push(school); saveSchools(schools); document.getElementById('regMsg').textContent = 'Registered. Your license will need verification.'; e.target.reset();
+      });
+    </script>
+  </body>
+</html>

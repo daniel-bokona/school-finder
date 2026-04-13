@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>School Finder</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body class="app">
+    <div class="container">
+      <header class="site-header">
+        <div class="logo" aria-hidden="true">
+          <svg width="44" height="44" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect width="24" height="24" rx="6" fill="#4F46E5"/>
+            <path d="M6 15V9l6-4 6 4v6" stroke="#fff" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M9 12h6" stroke="#fff" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div class="site-title">
+          <h1>School Finder</h1>
+          <p class="tagline">Find trusted schools and manage registrations easily</p>
+        </div>
+        <nav class="site-nav">
+          <a class="nav-link" href="index.html">Home</a>
+          <a class="nav-link" href="register.html">Register School</a>
+          <a class="nav-link" href="admin.html">Admin</a>
+        </nav>
+      </header>
+
+      <main>
+        <section class="hero">
+          <div class="hero-content">
+            <h2 class="hero-title">Discover great schools near you</h2>
+            <p class="hero-sub">Search verified schools, view licenses, and manage registrations — fast and simple.</p>
+            <div class="hero-actions">
+              <a class="btn primary" href="register.html">Register a School</a>
+              <a class="btn secondary" href="school.html">Browse Schools</a>
+            </div>
+          </div>
+          <div class="hero-card">
+            <h3>Quick search</h3>
+            <div class="row">
+              <input id="searchCity" placeholder="City" />
+              <input id="searchName" placeholder="Name" />
+              <button id="doSearch" class="small">Search</button>
+            </div>
+            <ul id="results"></ul>
+          </div>
+        </section>
+
+        <section>
+          <h2>How it works</h2>
+          <div class="card-grid">
+            <div class="detail-box">
+              <div class="pill">1</div>
+              <strong>Find verified schools</strong>
+              <p class="muted">We surface only schools that have completed verification.</p>
+            </div>
+            <div class="detail-box">
+              <div class="pill">2</div>
+              <strong>View licenses</strong>
+              <p class="muted">Open license documents and contact details quickly.</p>
+            </div>
+            <div class="detail-box">
+              <div class="pill">3</div>
+              <strong>Manage registrations</strong>
+              <p class="muted">Edit or add schools using the registration form.</p>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="site-footer">
+        <div>© <span id="year"></span> School Finder</div>
+        <div class="muted">Built for demo — local data only</div>
+      </footer>
+    </div>
+
+    <script>
+      document.getElementById('year').textContent = new Date().getFullYear();
+      function loadSchools(){ try{ return JSON.parse(localStorage.getItem('sf_schools')||'[]'); }catch(e){ return []; } }
+
+      document.getElementById('doSearch').addEventListener('click', ()=>{
+        const city = document.getElementById('searchCity').value.trim().toLowerCase();
+        const name = document.getElementById('searchName').value.trim().toLowerCase();
+        // show schools that agreed to be listed; verification will be visible in results
+        const schools = loadSchools().filter(s => s.agreed);
+        const filtered = schools.filter(s => (!city || (s.city||'').toLowerCase().includes(city)) && (!name || (s.name||'').toLowerCase().includes(name)));
+        const ul = document.getElementById('results'); ul.innerHTML='';
+        if(!filtered.length) { ul.innerHTML='<li class="muted">No matching schools</li>'; return; }
+        for(const s of filtered){
+          const li = document.createElement('li');
+          const moreBtn = `<a class="nav-link" href="school.html?id=${s.id}">More</a>`;
+          const ver = s.verified ? `<span class="pill">Verified</span>` : `<span class="pill" style="background:#fff;color:#b45309;border:1px solid #fef3c7">Unverified</span>`;
+          const imagesCount = (s.images && s.images.length) ? ` <small>(${s.images.length} photo${s.images.length>1?'s':''})</small>` : '';
+          li.innerHTML = `${ver} <strong>${s.name}</strong> — ${s.address || ''} ${s.city || ''}${imagesCount} ${s.licenseDataUrl? '<a href="'+s.licenseDataUrl+'" target="_blank">License</a>':''} ${moreBtn}`;
+          ul.appendChild(li);
+        }
+      });
+    </script>
+  </body>
+</html>
