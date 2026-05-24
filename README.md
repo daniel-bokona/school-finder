@@ -1,0 +1,1 @@
+SchoolFind is a web application designed to help users locate, search, and filter local schools, offering interactive mapping, smart search, and responsive design, hosted on Netlify. The project features interactive mapping, proximity detection, and comprehensive school profiles to aid in educational institution searches.
